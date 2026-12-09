@@ -79,7 +79,7 @@ export const { handlers, signIn, signOut, auth } = (NextAuth as any)({
                 username: { label: "Username or e-mail", type: "text" },
                 password: { label: "Password", type: "password" },
             },
-            async authorize(credentials) {
+            async authorize(credentials, request) {
                 const username = credentials.username;
                 const password = credentials.password;
                 if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
@@ -173,7 +173,7 @@ export const { handlers, signIn, signOut, auth } = (NextAuth as any)({
                     throw new AuthError("Internal Error", { cause: 500 });
                 }
                 const decrypted = decryptedPassword.rows[0].decrypted_password.toString();
-                const verifyReq = await fetch(`/api/argon2/verify`, {
+                const verifyReq = await fetch(new URL("/api/argon2/verify", request.url), {
                     method: 'POST',
                     headers: {
                         "Content-Type": "application/json"
