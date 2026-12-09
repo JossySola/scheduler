@@ -39,7 +39,10 @@ export async function verifyTokenAction (state: { message: string }, formData: F
         }
     }
     
-    const signup = await fetch(`/api/signup`, {
+    // Server-side fetch needs an absolute URL, so build it from the incoming request
+    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+    const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
+    const signup = await fetch(new URL("/api/signup", `${protocol}://${host}`), {
         method: 'POST',
         headers: {
             "Content-Type": "application/json"
