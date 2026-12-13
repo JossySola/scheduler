@@ -120,7 +120,11 @@ export async function sendEmailAction (name: string, email: string, token: strin
       message: 'Data is missing'
     }
   }
-  const confirmURL = new URL(`/${lang}/confirm/v`);
+  // The confirmation link goes out by email, so it needs an absolute URL built from the incoming request
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
+  const confirmURL = new URL(`/${lang}/confirm/v`, `${protocol}://${host}`);
   confirmURL.searchParams.set('token', token);
   confirmURL.searchParams.set('email', email);
   const msgEN = {
