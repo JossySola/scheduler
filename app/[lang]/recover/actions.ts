@@ -11,7 +11,11 @@ export async function SendResetEmailAction (formData: FormData) {
     const email = formData.get("email")?.toString();
     const requestHeaders = await headers();
     const lang = requestHeaders.get("x-user-locale") || "en";
-    const responseUrl = new URL(`/${lang}/recover`)
+    // new URL() needs a base on the server and the reset link is emailed, so build the origin from the incoming request
+    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+    const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
+    const origin = `${protocol}://${host}`;
+    const responseUrl = new URL(`/${lang}/recover`, origin);
 
     if (!email) {
         responseUrl.searchParams.append("error", "400")
@@ -31,7 +35,7 @@ export async function SendResetEmailAction (formData: FormData) {
     };
 
     const token = randomUUID();
-    const resetUrl = new URL(`/${lang}/reset/q`);
+    const resetUrl = new URL(`/${lang}/reset/q`, origin);
     resetUrl.searchParams.append('email', email);
     resetUrl.searchParams.append('token', token);
 
