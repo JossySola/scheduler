@@ -1,7 +1,7 @@
 "use server"
 import "server-only";
 import { decryptKmsDataKey, generateKmsDataKey, hashPasswordAction, isPasswordPwned, verifyPasswordAction } from "@/app/lib/utils";
-import { auth, signOut } from "@/auth";
+import { signOut } from "@/auth";
 import pool from "@/app/lib/mocks/db";
 import { headers } from "next/headers";
 import { sql } from "@vercel/postgres";
@@ -12,8 +12,6 @@ export async function passwordResetAction(prevState: { message: string }, formDa
     const password = formData.get("password")?.toString();
     const confirmation = formData.get("confirmpwd")?.toString();
     const token = formData.get("token")?.toString();
-    const session = await auth();
-    const email = session?.user?.email;
 
     if (!password || !confirmation) {
         return {
@@ -33,16 +31,17 @@ export async function passwordResetAction(prevState: { message: string }, formDa
         }
     }
 
+    // The reset link is opened from the email while logged out, so the email comes from the token row, not from the session
     const isTokenExpired = await sql`
-       SELECT expires_at, used_at FROM scheduler_password_resets
-       WHERE email = ${email} AND token = ${token}; 
+       SELECT email, expires_at, used_at FROM scheduler_password_resets
+       WHERE token = ${token}; 
     `;
     if (isTokenExpired.rowCount === 0) {
         return {
             message: locale === "es" ? "El token no se ha encontrado" : "Token not found",
         }
     }
-    const { expires_at, used_at } = isTokenExpired.rows[0];
+    const { email, expires_at, used_at } = isTokenExpired.rows[0];
     if (used_at) {
         return {
             message: locale === "es" ? "Este token ya ha sido usado. Genera uno nuevo." : "This token has already been used. Request a new one.",
