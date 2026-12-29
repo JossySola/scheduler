@@ -26,19 +26,29 @@ export default function HeaderModal({table, interval, setInterval, headerType, s
         });
     }, [selection]);
     useEffect(() => {
-        setInterval(number);
+        // An empty input gives NaN, keep the last valid interval in that case
+        if (!Number.isNaN(number)) setInterval(number);
     }, [number]);
-    useEffect(() => {
-        if (Array.from(selection)[0] === "date") {
-            setInterval(1);
-        } else if (Array.from(selection)[0] === "time") {
-            setInterval(30);
+    // The default interval is only applied when the user picks another type, otherwise it overwrites the stored one on mount
+    const handleSelectionChange = (newSelection: SharedSelection) => {
+        setSelection(newSelection);
+        if (Array.from(newSelection)[0] === "date") {
+            setNumber(1);
+        } else if (Array.from(newSelection)[0] === "time") {
+            setNumber(30);
         }
-    }, [selection]);
+    }
+    // The header cells keep the interval they were rendered with, so refresh them once the settings are closed
+    const handleOpenChange = (open: boolean) => {
+        onOpenChange();
+        if (!open) {
+            table.options.meta?.triggerRefresh();
+        }
+    }
     return (
         <>
             <Button isIconOnly onPress={onOpen} size="sm" color="primary"><SettingsSliders /></Button>
-            <Modal isOpen={isOpen} onOpenChange={onOpenChange} placement="center">
+            <Modal isOpen={isOpen} onOpenChange={handleOpenChange} placement="center">
                 <ModalContent>
                     { onClose => (
                         <>
@@ -49,7 +59,7 @@ export default function HeaderModal({table, interval, setInterval, headerType, s
                                 <Select
                                 label={ lang === "es" ? "Tipo de encabezados" : "Headers' type" }
                                 selectedKeys={selection}
-                                onSelectionChange={setSelection}>
+                                onSelectionChange={handleSelectionChange}>
                                     <SelectItem key="text">
                                         {lang === "es" ? "Texto" : "Text"}
                                     </SelectItem>
